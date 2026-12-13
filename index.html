@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline album</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { forest: '#14452f', pine: '#0b2c1e', xred: '#b3202a', snow: '#fbf8f3', gold: '#d4a73a' },
+  fontFamily: { script: ['"Pinyon Script"', 'cursive'], serif: ['Fraunces', 'Georgia', 'serif'], hand: ['Caveat', 'cursive'] }
+}}}
+</script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { background: #fbf8f3; color: #2b2a26; overflow-x: hidden; }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
+
+  /* ---------- Header lights ---------- */
+  .lights { display: flex; justify-content: space-between; padding: 0 12px; position: relative; height: 54px; }
+  .lights::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: #0a1f15; }
+  .bulb { position: relative; margin-top: 6px; width: 14px; height: 26px; border-radius: 50% 50% 55% 55%;
+          background: var(--c); box-shadow: 0 0 14px 4px var(--c); animation: twinkle 2.6s ease-in-out infinite; animation-delay: var(--d); }
+  .bulb::before { content: ""; position: absolute; top: -5px; left: 3px; width: 8px; height: 7px; background: #0a1f15; border-radius: 2px; }
+  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+
+  .title-glow { text-shadow: 0 0 28px rgba(212,167,58,.45), 0 3px 0 rgba(0,0,0,.25); }
+  .star { position: absolute; color: #d4a73a; animation: twinkle 3s ease-in-out infinite; }
+
+  /* ---------- Month nav ---------- */
+  .chip { padding: .45rem 1rem; border-radius: 999px; font-size: .9rem; border: 1px solid rgba(212,167,58,.55);
+          color: #f4e7c1; transition: background .2s, color .2s; white-space: nowrap; }
+  .chip:hover, .chip.active { background: #d4a73a; color: #0b2c1e; }
+  .chip:focus-visible, .ph:focus-visible, .frame:focus-visible { outline: 3px solid #d4a73a; outline-offset: 3px; }
+
+  /* ---------- Timeline ---------- */
+  .timeline { position: relative; }
+  .timeline::before { content: ""; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; border-radius: 3px;
+                      background: repeating-linear-gradient(to bottom, #d4a73a 0 10px, #b3202a 10px 20px, #14452f 20px 30px); opacity: .55; }
+  .month { --accent: #c9a227; --tint: #fff6dc; position: relative; margin-left: 46px; scroll-margin-top: 80px;
+           background: var(--tint); border: 1px solid color-mix(in srgb, var(--accent) 35%, white); border-radius: 1.75rem;
+           padding: 1.5rem 1.1rem 2rem; box-shadow: 0 18px 40px -22px rgba(20,69,47,.45); }
+  .month .node { position: absolute; left: -38px; top: 2rem; width: 22px; height: 22px; border-radius: 50%;
+                 background: var(--accent); border: 4px solid #fbf8f3; box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
+  .month h2 { color: var(--accent); }
+  .month .rule { height: 2px; width: 90px; background: var(--accent); border-radius: 2px; opacity: .6; }
+  @media (min-width: 768px) {
+    .timeline::before { left: 26px; }
+    .month { margin-left: 80px; padding: 2.25rem 2.25rem 2.75rem; }
+    .month .node { left: -66px; }
+  }
+
+  /* ---------- Polaroid frames ---------- */
+  .polaroid { background: #fffdf8; padding: 10px 10px 8px; border-radius: 14px; transform: rotate(var(--r, 0deg));
+              box-shadow: 0 10px 24px -8px rgba(0,0,0,.35); transition: transform .3s ease, box-shadow .3s ease; }
+  .polaroid:hover { transform: rotate(0deg) scale(1.03) translateY(-4px); box-shadow: 0 20px 34px -10px rgba(0,0,0,.4); z-index: 5; }
+  .frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; cursor: zoom-in;
+           background: repeating-linear-gradient(45deg, #f6efe0 0 12px, #fbf5e7 12px 24px); }
+  .frame.tall { aspect-ratio: 4 / 5; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem;
+        text-align: center; padding: .75rem; color: #7a6a3a; font-size: .8rem; cursor: pointer; background: none; border: 0; width: 100%; }
+  .ph b { font-size: 1.6rem; font-weight: 400; }
+  .ph code { background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 6px; font-size: .72rem; word-break: break-all; }
+  .polaroid figcaption { font-family: Caveat, cursive; font-size: 1.25rem; text-align: center; padding: .45rem .25rem .1rem; color: #4a4338; outline: none; }
+
+  /* ---------- Letters ---------- */
+  .letter { position: relative; background: #fffdf6; border-radius: 1rem; padding: 1.4rem 1.4rem 1.2rem 1.6rem;
+            border-left: 6px solid var(--accent); box-shadow: 0 12px 28px -14px rgba(0,0,0,.35);
+            background-image: repeating-linear-gradient(transparent 0 33px, rgba(120,90,40,.15) 33px 34px); background-position: 0 14px; }
+  .letter .body { font-family: Caveat, cursive; font-size: 1.45rem; line-height: 34px; min-height: 170px; outline: none; white-space: pre-wrap; color: #3a342a; }
+  .letter .body:empty::before { content: attr(data-placeholder); color: #a89d85; }
+  .letter .body:focus { background: rgba(255,255,255,.6); border-radius: 6px; }
+  .letter .seal { position: absolute; right: 14px; top: -14px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent);
+                  color: #fff; display: grid; place-items: center; font-size: .95rem; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+
+  /* ---------- Footer ---------- */
+  .ornament { width: 34px; height: 34px; border-radius: 50%; position: relative; background: radial-gradient(circle at 32% 30%, #fff8 0 12%, var(--c) 40%); box-shadow: inset -4px -5px 8px rgba(0,0,0,.28);
+              transform-origin: top center; animation: sway 4s ease-in-out infinite; animation-delay: var(--d); }
+  .ornament::before { content: ""; position: absolute; left: 50%; top: -8px; width: 10px; height: 8px; margin-left: -5px; background: #d4a73a; border-radius: 2px; }
+  .ornament-wrap { display: flex; flex-direction: column; align-items: center; }
+  .ornament-wrap i { width: 1px; background: #d4a73a; display: block; height: var(--h); }
+  @keyframes sway { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
+  dialog { border: 0; background: transparent; max-width: 100vw; max-height: 100vh; padding: 0; }
+  dialog::backdrop { background: rgba(5,20,12,.88); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<!-- ================= HEADER ================= -->
+<header class="relative bg-gradient-to-b from-pine via-forest to-forest text-center text-snow overflow-hidden">
+  <div class="lights" id="lights" aria-hidden="true"></div>
+  <span class="star text-2xl" style="left:8%;top:90px" aria-hidden="true">✦</span>
+  <span class="star text-xl"  style="left:20%;top:190px;animation-delay:1s" aria-hidden="true">✧</span>
+  <span class="star text-3xl" style="right:9%;top:100px;animation-delay:.6s" aria-hidden="true">✦</span>
+  <span class="star text-xl"  style="right:22%;top:200px;animation-delay:1.8s" aria-hidden="true">✧</span>
+
+  <div class="px-5 pt-10 pb-14 md:pt-16 md:pb-20">
+    <!-- ALBUM NAME: edit the text below -->
+    <h1 id="albumTitle" class="font-script text-gold title-glow leading-tight text-[3.1rem] sm:text-7xl md:text-8xl">Memories with you</h1>
+    <p class="font-serif italic text-lg md:text-2xl mt-4 text-[#f1e6c8]">Each picture tells a story, each moment cherished.</p>
+    <div class="mt-6 flex items-center justify-center gap-3 text-gold" aria-hidden="true"><span class="h-px w-16 bg-gold/60"></span>❄<span class="h-px w-16 bg-gold/60"></span></div>
+  </div>
+</header>
+
+<!-- ================= MONTH NAV ================= -->
+<nav class="sticky top-0 z-30 bg-pine/95 backdrop-blur border-b border-gold/30" aria-label="Jump to month">
+  <ul id="nav" class="flex gap-2 sm:justify-center overflow-x-auto px-4 py-3"></ul>
+</nav>
+
+<!-- ================= TIMELINE ================= -->
+<main class="max-w-6xl mx-auto px-3 sm:px-6 py-12 md:py-16">
+  <div id="timeline" class="timeline space-y-12 md:space-y-16"></div>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="relative bg-gradient-to-b from-forest to-pine text-snow text-center overflow-hidden px-5 pt-4 pb-14">
+  <div class="flex justify-center gap-5 sm:gap-10 flex-wrap" id="ornaments" aria-hidden="true"></div>
+  <h2 class="font-script text-gold title-glow text-6xl sm:text-8xl mt-8">Merry Christmas!</h2>
+  <!-- FOOTER MESSAGE: edit the text below -->
+  <p class="font-serif italic text-lg md:text-xl max-w-xl mx-auto mt-6 leading-relaxed text-[#f1e6c8]">
+    Every photo here is a small piece of our story. Thank you for every laugh, every adventure, and every quiet moment in between. Here is to many more Christmases together.
+  </p>
+  <div class="mt-8 text-gold text-2xl tracking-[.6em]" aria-hidden="true">✦ ❄ ✦</div>
+</footer>
+
+<!-- Lightbox -->
+<dialog id="lightbox" aria-label="Photo viewer">
+  <button id="lbClose" class="fixed top-4 right-4 w-11 h-11 rounded-full bg-snow text-pine text-2xl leading-none" aria-label="Close photo">×</button>
+  <figure class="p-4 flex flex-col items-center">
+    <img id="lbImg" alt="" class="max-w-[92vw] max-h-[80vh] rounded-xl shadow-2xl">
+    <figcaption id="lbCap" class="font-hand text-2xl text-snow mt-3"></figcaption>
+  </figure>
+</dialog>
+
+<input type="file" id="picker" accept="image/*" class="hidden">
+
+<script>
+
+const MONTHS = [
+  { id: 'august', name: 'August', tagline: 'Where our story picked up speed', accent: '#b8921f', tint: '#fff6dc',
+    letter: 'August is where our story began. I still think about how we met and our first date, and how nervous and happy I was all at once. I didnt know then that you would become my favorite person. Thank you for being the sunshine in my days',
+    photos: [
+      { src: 'photos/august-1.jpg', caption: 'That smile started it all', span: 4, tall: false, rot: -1.5 },
+      { src: 'photos/august-2.jpg', caption: 'Where the sea met us', span: 2, tall: true,  rot: 2 },
+      { src: 'photos/august-3.jpg', caption: 'Feels like home', span: 3, tall: false, rot: 1.2 },
+      { src: 'photos/august-4.jpeg', caption: 'Lights, Camera, Smile', span: 3, tall: false, rot: -2 }
+    ] },
+  { id: 'september', name: 'September', tagline: 'Golden days and cooler nights', accent: '#2f6b4a', tint: '#e9f3ec',
+    letter: 'September taught me that the simple moments are the best ones. Our first time at church together, the silly selfies, and the quiet talks I never want to forget. With you, even ordinary days feel special. Im so grateful for every one of them.',
+    photos: [
+      { src: 'photos/september-1.jpg', caption: 'Golden hour in peublo', span: 3, tall: false, rot: -1.6 },
+      { src: 'photos/september-2.jpg', caption: 'Late night from church', span: 3, tall: false, rot: 1.4 },
+      { src: 'photos/september-3.jpg', caption: 'Lanyards on, hearts all in', span: 6, tall: false, rot: 1 }
+    ] },
+  { id: 'october', name: 'October', tagline: 'Cozy plans and warm cups', accent: '#b0621c', tint: '#fdeedd',
+    letter: 'Thank you for never making me feel alone. Even on busy days, our org dates made everything lighter. You make me laugh, you make me feel safe, and you make me want to be better. Im so proud of us, and I cant wait for more days like these.',
+    photos: [
+      { src: 'photos/october-1.jpg', caption: 'Silly me', span: 3, tall: false, rot: 1.5 },
+      { src: 'photos/october-2.jpg', caption: 'Cheeks sore from smiling at you', span: 3, tall: false, rot: -1.2 },
+      { src: 'photos/october-3.jpg', caption: 'Adventure Time', span: 2, tall: true,  rot: -1.8 },
+      { src: 'photos/october-4.jpg', caption: 'Love you with every adventure', span: 4, tall: false, rot: 1.3 }
+    ] },
+  { id: 'november', name: 'November', tagline: 'Counting down the days', accent: '#7b2d3f', tint: '#f9e9ed',
+    letter: 'November wasnt the month we planned. We were so busy that we hardly had a proper date, only a few stolen minutes, an org date, and late-night video calls. I miss you even when youre a call away, but I love how we made small moments count. I promise we will make up for every date we missed. Thank you for staying.',
+    photos: [
+      { src: 'photos/november-1.jpg', caption: 'Ride or die', span: 2, tall: false, rot: -1.8 },
+      { src: 'photos/november-2.jpeg', caption: 'Wherever we go, together', span: 2, tall: false, rot: 1.4 },
+      { src: 'photos/november-3.jpeg', caption: 'Org Dates', span: 2, tall: false, rot: -1 },
+      { src: 'photos/november-4.jpeg', caption: 'Glowing with you', span: 3, tall: false, rot: 1.6 },
+      { src: 'photos/november-5.jpeg', caption: 'Chill Video Call ', span: 3, tall: false, rot: -1.4 }
+    ] },
+  { id: 'december', name: 'December', tagline: 'The most wonderful month', accent: '#b3202a', tint: '#fde9e7',
+    letter: 'After all these months, here we are, with the lights on and my heart full. Thank you for every laugh, every memory and every small moment that became my favorite. You are the best gift this year gave me. I love you, today and for all the Christmases ahead.',
+    photos: [
+      { src: 'photos/december-1.jpg', caption: 'We Here us in panay', span: 4, tall: false, rot: 1.2 },
+      { src: 'photos/december-2.jpg', caption: 'Lit up by Christmas lights', span: 2, tall: true,  rot: -2 },
+      { src: 'photos/december-3.jpg', caption: '"My peace, my favorite person', span: 2, tall: false, rot: -1.5 },
+      { src: 'photos/december-4.jpg', caption: 'Such a male guy', span: 4, tall: false, rot: 1.5 }
+    ] }
+];
+
+/* ============================ Rendering ============================ */
+const SPAN = { 2: 'md:col-span-2', 3: 'md:col-span-3', 4: 'md:col-span-4', 6: 'md:col-span-6' };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+/* Add ?edit to the page address to switch on editing. Without it, the page is read-only for viewers. */
+const EDIT = new URLSearchParams(location.search).has('edit');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function photoHTML(p, i) {
+  return `
+  <figure class="polaroid ${SPAN[p.span] || 'md:col-span-2'} ${p.span === 6 ? 'md:max-w-2xl md:mx-auto md:w-full' : ''}" style="--r:${p.rot}deg">
+    <div class="frame ${p.tall ? 'tall' : ''}" tabindex="0" role="button" aria-label="Open photo ${i + 1}">
+      <img src="${esc(p.src)}" alt="${esc(p.caption)}" loading="lazy">
+      <button type="button" class="ph hidden" aria-label="Choose a photo to preview here">
+        <b>📷</b><span>Photo goes here</span><code>${esc(p.src)}</code><span>Tap to preview one</span>
+      </button>
+    </div>
+    <figcaption ${EDIT ? 'contenteditable="true"' : ''} spellcheck="false" aria-label="Photo caption">${esc(p.caption)}</figcaption>
+  </figure>`;
+}
+
+function monthHTML(m, idx) {
+  const saved = store.get('letter-' + m.id);
+  const text = EDIT && saved !== null ? saved : m.letter;
+  return `
+  <section id="${m.id}" class="month" style="--accent:${m.accent};--tint:${m.tint}" aria-labelledby="${m.id}-h">
+    <span class="node" aria-hidden="true"></span>
+    <div class="mb-6 md:mb-8">
+      <h2 id="${m.id}-h" class="font-script text-5xl md:text-6xl leading-none">${m.name}</h2>
+      <p class="font-serif italic text-[#5b5444] mt-2">${esc(m.tagline)}</p>
+      <div class="rule mt-4"></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-5 md:gap-7">
+      ${m.photos.map((p, i) => photoHTML(p, i)).join('')}
+    </div>
+    <div class="letter mt-9 md:mt-12 ${idx % 2 ? 'md:ml-auto' : ''} md:w-[82%]">
+      <span class="seal" aria-hidden="true">♥</span>
+      <div class="body" ${EDIT ? 'contenteditable="true"' : ''} spellcheck="false" data-key="letter-${m.id}"
+           data-placeholder="Write your letter here..." aria-label="Letter for ${m.name}">${esc(text)}</div>
+      ${EDIT ? '<p class="font-serif italic text-xs text-[#8a7f66] mt-2 text-right">Edit mode: changes save in this browser only. Copy them into the file to share.</p>' : ''}
+    </div>
+  </section>`;
+}
+
+document.getElementById('timeline').innerHTML = MONTHS.map(monthHTML).join('');
+document.getElementById('nav').innerHTML = MONTHS.map(m => `<li><a class="chip" href="#${m.id}" data-id="${m.id}">${m.name}</a></li>`).join('');
+
+/* ---- Photos: missing image => placeholder; click => lightbox or preview ---- */
+const picker = document.getElementById('picker');
+let pickTarget = null;
+document.querySelectorAll('.frame').forEach(frame => {
+  const img = frame.querySelector('img'), ph = frame.querySelector('.ph');
+  const showPh = () => { img.classList.add('hidden'); ph.classList.remove('hidden'); };
+  img.addEventListener('error', showPh);
+  if (img.complete && img.naturalWidth === 0) showPh();
+  const open = () => {
+    if (img.classList.contains('hidden')) { pickTarget = frame; picker.click(); return; }
+    const lb = document.getElementById('lightbox');
+    document.getElementById('lbImg').src = img.src;
+    document.getElementById('lbCap').textContent = frame.parentElement.querySelector('figcaption').textContent;
+    lb.showModal();
+  };
+  frame.addEventListener('click', open);
+  frame.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+});
+picker.addEventListener('change', () => {
+  const f = picker.files[0];
+  if (f && pickTarget) {
+    const img = pickTarget.querySelector('img');
+    img.src = URL.createObjectURL(f);
+    img.classList.remove('hidden');
+    pickTarget.querySelector('.ph').classList.add('hidden');
+  }
+  picker.value = '';
+});
+const lb = document.getElementById('lightbox');
+document.getElementById('lbClose').addEventListener('click', () => lb.close());
+lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+
+/* ---- Letters auto-save in this browser ---- */
+document.querySelectorAll('.letter .body').forEach(el => {
+  el.addEventListener('input', () => store.set(el.dataset.key, el.innerText.replace(/\n$/, '')));
+  el.addEventListener('blur', () => { if (!el.innerText.trim()) el.innerHTML = ''; });
+});
+
+/* ---- Active month chip ---- */
+const chips = [...document.querySelectorAll('.chip')];
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) chips.forEach(c => c.classList.toggle('active', c.dataset.id === en.target.id)); });
+}, { rootMargin: '-35% 0px -55% 0px' });
+document.querySelectorAll('.month').forEach(s => io.observe(s));
+
+/* ---- Header lights ---- */
+function buildLights() {
+  const colors = ['#e63946', '#f4c542', '#3fb27f', '#fbf8f3', '#e63946', '#f4c542', '#3fb27f'];
+  const n = Math.max(8, Math.floor(window.innerWidth / 46));
+  document.getElementById('lights').innerHTML = Array.from({ length: n }, (_, i) =>
+    `<span class="bulb" style="--c:${colors[i % colors.length]};--d:${(i % 7) * .35}s"></span>`).join('');
+}
+buildLights();
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(buildLights, 200); });
+
+/* ---- Footer ornaments ---- */
+const orn = [['#b3202a', 36], ['#d4a73a', 70], ['#fbf8f3', 26], ['#b3202a', 56], ['#d4a73a', 30], ['#fbf8f3', 64], ['#b3202a', 40]];
+document.getElementById('ornaments').innerHTML = orn.map(([c, h], i) =>
+  `<div class="ornament-wrap"><i style="--h:${h}px"></i><div class="ornament" style="--c:${c};--d:${i * .45}s"></div></div>`).join('');
+
+/* ---- Snowfall ---- */
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.getElementById('snow'), ctx = cv.getContext('2d');
+  let w, h, flakes = [];
+  const size = () => { w = cv.width = innerWidth; h = cv.height = innerHeight; };
+  size(); addEventListener('resize', size);
+  const count = innerWidth < 640 ? 35 : 70;
+  for (let i = 0; i < count; i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.4 + .8, v: Math.random() * .8 + .3, s: Math.random() * Math.PI * 2 });
+  (function tick() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.shadowColor = 'rgba(80,100,120,.45)'; ctx.shadowBlur = 3;
+    flakes.forEach(f => {
+      f.y += f.v; f.s += .01; f.x += Math.sin(f.s) * .4;
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>
